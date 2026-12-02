@@ -6,6 +6,9 @@ using System.Collections;
 public class Boss : MonoBehaviour
 {
     [SerializeField] BossStats stats;          // сюда перетащим BossStats
+    [SerializeField] HitFlash flash;
+    [SerializeField] DissolveOnDeath dissolve;
+
     const string NextScene = "WinScene";        // это не баланс, а переход между сценами
 
     public GameObject enemyBulletPrefab;
@@ -23,6 +26,8 @@ public class Boss : MonoBehaviour
     void Awake()
     {
         if (sfx == null) sfx = GetComponent<SfxPlayer>();
+        if (flash == null) flash = GetComponent<HitFlash>();
+        if (dissolve == null) dissolve = GetComponent<DissolveOnDeath>();
     }
 
     void Start()
@@ -45,8 +50,17 @@ public class Boss : MonoBehaviour
         currentHealth -= damage;
         if (bossHpSlider != null) bossHpSlider.value = currentHealth;
 
-        GetComponent<SpriteRenderer>().color = Color.red;
-        Invoke(nameof(ResetColor), stats.hitFlashTime);
+        if (flash != null)
+        {
+            flash.Flash();
+        }
+        else
+        {
+            GetComponent<SpriteRenderer>().color = Color.red;
+            Invoke(nameof(ResetColor), stats.hitFlashTime);
+        }
+
+        if (JuiceFx.I != null) JuiceFx.I.BossHit(transform.position);
 
         if (currentHealth <= 0)
         {
@@ -66,15 +80,26 @@ public class Boss : MonoBehaviour
         if (sr != null) sr.color = Color.white;
     }
 
-    // Босс скрывается, звук смерти доигрывает, потом загружается WinScene
+    // Босс растворяется, звук смерти доигрывает, потом загружается WinScene
     IEnumerator DeathRoutine()
     {
         if (sfx != null) sfx.PlayDeath();          // ЗВУК: смерть босса
+        if (JuiceFx.I != null) JuiceFx.I.BossDeath(transform.position);
 
-        var sr = GetComponent<SpriteRenderer>();
-        if (sr != null) sr.enabled = false;
         foreach (var c in GetComponents<Collider2D>()) c.enabled = false;
         if (bossHpSlider != null) bossHpSlider.gameObject.SetActive(false);
+
+        if (dissolve != null)
+        {
+            bool dissolveDone = false;
+            dissolve.Play(() => dissolveDone = true);
+            while (!dissolveDone) yield return null;
+        }
+        else
+        {
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null) sr.enabled = false;
+        }
 
         yield return new WaitForSeconds(deathDelay);
         SceneManager.LoadScene(NextScene);

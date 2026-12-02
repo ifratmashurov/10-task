@@ -11,3 +11,10 @@
 
 2026-11-25  Asked the agent to add sounds to the game. Some sounds were silent because the AudioSource components were not set up: no clip was assigned and the output was not routed to the mixer group. I selected the Player object in Unity, checked its audio components, added the missing clips, routed them to the SFX group and tested in gameplay.
 2026-11-25  Repeated sounds felt flat. Added variation by assigning different clips and changing playback settings (pitch) on the Player, then played the level to confirm the difference is audible.
+
+## Week 13: Juice Pass
+
+2026-12-02  Integrated JuiceFx calls into Boss.cs, Player2D.cs, PlayerShooter.cs, and PlayerHealth.cs, and added HitFlash and DissolveOnDeath fields to Boss.cs. Changed Boss.cs death handling so it waits for the dissolve animation to finish before loading WinScene instead of disabling the SpriteRenderer immediately.
+2026-12-02  Moved CameraFollow onto CameraRig alongside CameraShake (with Main Camera nested under CameraRig and player assigned as Target) and linked CameraRig to JuiceManager.Shake so camera follow and shake do not conflict.
+2026-12-02  Created the BossFlashDissolve Shader Graph and BossMat with _FlashAmount, _Dissolve, _EdgeWidth, and _EdgeColor, wired Step1 into both Alpha and the edge highlight (Subtract between Step1 and Step2 added to the hit-flash Lerp in Base Color), and saved the Shader Graph asset directly.
+2026-12-02  Added the FX toggle button, EFFECTS: ON/OFF label, and FPS counter on the Canvas connected to JuiceDebug (JuiceSwitch and FpsCounter) and Global Volume, and ignored an editor-only MissingReferenceException on a destroyed UI.Image preview when changing selection in the Inspector.

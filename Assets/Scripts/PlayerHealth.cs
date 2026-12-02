@@ -26,6 +26,7 @@ public class PlayerHealth : MonoBehaviour
 
         currentHealth -= damage;
         UpdateUI();
+        if (JuiceFx.I != null) JuiceFx.I.PlayerHurt(transform.position);
 
         if (currentHealth <= 0)
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);

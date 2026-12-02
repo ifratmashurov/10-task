@@ -110,6 +110,7 @@ public class Player2D : MonoBehaviour
         rb.linearVelocity = Vector2.zero;
         UpdateUI("ВЫ ВЫИГРАЛИ! ");
         if (sfx != null) sfx.PlayWin();               // ЗВУК: победа
+        if (JuiceFx.I != null) JuiceFx.I.LevelComplete(transform.position);
 
         SaveSystem.LevelCompleted(LevelController.Current.levelNumber, coins);
 

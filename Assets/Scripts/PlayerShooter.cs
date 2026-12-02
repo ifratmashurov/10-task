@@ -35,6 +35,7 @@ public class PlayerShooter : MonoBehaviour
 
             // Создаем пулю
             GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+            if (JuiceFx.I != null) JuiceFx.I.Shoot(firePoint.position);
             
             // Определяем, куда летит пуля (вправо или влево), основываясь на flipX героя
             float direction = spriteRenderer != null && spriteRenderer.flipX ? -1f : 1f;

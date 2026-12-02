@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "asg 11.slnx"
+    "dotnet.defaultSolution": "asg 13.slnx"
 }

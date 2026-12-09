@@ -30,6 +30,10 @@ public class Player2D : MonoBehaviour
 
     void Start()
     {
+        // На всякий случай убираем баннер при старте любого уровня (даже после перезапуска)
+        if (AdsManager.Instance != null)
+            AdsManager.Instance.DestroyBanner();
+
         coinsTotal = GameObject.FindGameObjectsWithTag("Coin").Length;
         UpdateUI("Монеты: 0 / " + coinsTotal);
     }
@@ -115,6 +119,11 @@ public class Player2D : MonoBehaviour
         SaveSystem.LevelCompleted(LevelController.Current.levelNumber, coins);
 
         yield return new WaitForSeconds(3f);
+
+        // Межстраничная реклама только между уровнями (сработает, если прошло >= 3 минут)
+        if (AdsManager.Instance != null)
+            AdsManager.Instance.OnResultsClosed();
+
         SceneManager.LoadScene(LevelController.Current.nextScene);
     }
 

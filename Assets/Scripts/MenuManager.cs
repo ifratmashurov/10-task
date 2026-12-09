@@ -4,8 +4,9 @@ using UnityEngine.SceneManagement;
 
 public class MenuManager : MonoBehaviour
 {
-    public GameObject mainPanel;           // кнопки Play, Quit, Reset
+    public GameObject mainPanel;           // кнопки Play, Settings, Quit, Reset
     public GameObject levelSelectPanel;    // панель выбора уровня
+    public GameObject settingsPanel;       // НОВОЕ: панель настроек
     public Button[] levelButtons;          // 3 кнопки по порядку: уровень 1, 2, 3
     public string[] sceneNames = { "Level1", "Level2", "Level3" };
     public GameObject confirmPanel;        // окно "Сбросить прогресс?"
@@ -15,16 +16,37 @@ public class MenuManager : MonoBehaviour
     {
         if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
         if (confirmPanel != null) confirmPanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+
+        Invoke(nameof(ShowMenuBanner), 1.5f);
     }
 
-    public void PlayGame()   // кнопка Play открывает выбор уровня
+    void ShowMenuBanner()
+    {
+        if (AdsManager.Instance != null)
+            AdsManager.Instance.ShowBanner();
+    }
+
+    public void OpenSettings()   // кнопка Settings
+    {
+        if (mainPanel != null) mainPanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(true);
+    }
+
+    public void CloseSettings()  // кнопка Back внутри Settings
+    {
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (mainPanel != null) mainPanel.SetActive(true);
+    }
+
+    public void PlayGame()
     {
         if (mainPanel != null) mainPanel.SetActive(false);
         levelSelectPanel.SetActive(true);
         RefreshLevelButtons();
     }
 
-    public void CloseLevelSelect()   // кнопка Back
+    public void CloseLevelSelect()
     {
         levelSelectPanel.SetActive(false);
         if (mainPanel != null) mainPanel.SetActive(true);
@@ -38,32 +60,32 @@ public class MenuManager : MonoBehaviour
             string scene = sceneNames[i];
             Button b = levelButtons[i];
 
-            b.interactable = SaveSystem.IsUnlocked(levelNumber);   // закрытый уровень серый
+            b.interactable = SaveSystem.IsUnlocked(levelNumber);
             b.onClick.RemoveAllListeners();
-            b.onClick.AddListener(() => SceneManager.LoadScene(scene));
+            b.onClick.AddListener(() =>
+            {
+                if (AdsManager.Instance != null)
+                    AdsManager.Instance.DestroyBanner();
+
+                SceneManager.LoadScene(scene);
+            });
         }
     }
 
-    public void OpenResetConfirm()   // кнопка Reset progress
-    {
-        confirmPanel.SetActive(true);
-    }
+    public void OpenResetConfirm() => confirmPanel.SetActive(true);
 
     public void ConfirmReset()
-{
-    SaveSystem.ResetAll();
-    if (MusicPlayer.Instance != null) MusicPlayer.Instance.ApplySavedVolume();
-
-    var vs = volumeSlider != null ? volumeSlider : FindFirstObjectByType<VolumeSlider>();
-    if (vs != null) vs.Refresh();
-
-    confirmPanel.SetActive(false);
-}
-
-    public void CancelReset()        // кнопка No
     {
+        SaveSystem.ResetAll();
+        if (MusicPlayer.Instance != null) MusicPlayer.Instance.ApplySavedVolume();
+
+        var vs = volumeSlider != null ? volumeSlider : FindFirstObjectByType<VolumeSlider>();
+        if (vs != null) vs.Refresh();
+
         confirmPanel.SetActive(false);
     }
+
+    public void CancelReset() => confirmPanel.SetActive(false);
 
     public void QuitGame()
     {
@@ -71,8 +93,5 @@ public class MenuManager : MonoBehaviour
         Application.Quit();
     }
 
-    public void LoadMainMenu()
-    {
-        SceneManager.LoadScene("Menu");
-    }
+    public void LoadMainMenu() => SceneManager.LoadScene("Menu");
 }

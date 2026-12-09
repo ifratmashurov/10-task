@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using TMPro; // Обязательно для работы с текстом
+using TMPro;
 
 public class Health : MonoBehaviour
 {
@@ -9,7 +9,11 @@ public class Health : MonoBehaviour
     public int maxHp = 5;
 
     [Header("UI")]
-    public TextMeshProUGUI hpText; // Сюда мы перетащим наш новый текст
+    public TextMeshProUGUI hpText;
+
+    [Header("Death Panel & Rewarded Ad")]
+    public GameObject deathPanel;
+    public GameObject extraLifeButton;
 
     [Header("Audio")]
     public SfxPlayer sfx;
@@ -30,7 +34,9 @@ public class Health : MonoBehaviour
 
     void Start()
     {
-        UpdateHealthUI(); // Обновляем текст при старте игры
+        Time.timeScale = 1f;
+        if (deathPanel != null) deathPanel.SetActive(false);
+        UpdateHealthUI();
     }
 
     public void TakeDamage(int damage)
@@ -38,7 +44,7 @@ public class Health : MonoBehaviour
         if (isInvincible || isDead) return;
 
         hp -= damage;
-        UpdateHealthUI(); // Обновляем текст при уроне
+        UpdateHealthUI();
 
         if (hp <= 0)
         {
@@ -46,7 +52,7 @@ public class Health : MonoBehaviour
         }
         else
         {
-            if (sfx != null) sfx.PlayHit();          // ЗВУК: получение урона
+            if (sfx != null) sfx.PlayHit();
             StartCoroutine(InvincibilityRoutine());
         }
     }
@@ -54,29 +60,73 @@ public class Health : MonoBehaviour
     public void Heal(int amount)
     {
         hp = Mathf.Min(hp + amount, maxHp);
-        UpdateHealthUI(); // Обновляем текст при лечении
+        UpdateHealthUI();
     }
 
     private void UpdateHealthUI()
     {
-        // Обновляем только наш новый текст здоровья
         if (hpText != null)
         {
             hpText.text = $"ЖИЗНИ: {hp}";
         }
     }
 
-    // Смерть: даём звукам доиграть, и только потом перезапускаем уровень
     private IEnumerator DeathRoutine()
     {
         isDead = true;
         if (hpText != null) hpText.text = "ИГРА ОКОНЧЕНА!";
 
-        if (sfx != null) sfx.PlayDeath();            // ЗВУК: смерть
+        if (sfx != null) sfx.PlayDeath();
         yield return new WaitForSeconds(0.5f);
-        if (sfx != null) sfx.PlayLose();             // ЗВУК: проигрыш
-        yield return new WaitForSeconds(1.2f);
+        if (sfx != null) sfx.PlayLose();
+        yield return new WaitForSeconds(1.0f);
 
+        if (deathPanel != null)
+        {
+            deathPanel.SetActive(true);
+
+            // Кнопка "+1 жизнь (реклама)" видна ТОЛЬКО если реклама загрузилась
+            if (extraLifeButton != null)
+            {
+                bool canShow = AdsManager.Instance != null && AdsManager.Instance.RewardReady;
+                extraLifeButton.SetActive(canShow);
+            }
+
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            // Фолбэк, если на уровне не назначена DeathPanel
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+    }
+
+    // Привяжите к кнопке "+1 Life (Ad)"
+    public void OnExtraLifeButtonClicked()
+    {
+        if (AdsManager.Instance == null) return;
+
+        // Воскрешение сработает ТОЛЬКО после полного просмотра рекламы
+        AdsManager.Instance.ShowRewarded(Revive);
+    }
+
+    private void Revive()
+    {
+        Time.timeScale = 1f;
+        isDead = false;
+        hp = 1;
+        UpdateHealthUI();
+
+        if (deathPanel != null) deathPanel.SetActive(false);
+
+        // Короткая неуязвимость, чтобы игрок не умер мгновенно в том же месте
+        StartCoroutine(InvincibilityRoutine());
+    }
+
+    // Привяжите к кнопке "Restart"
+    public void RestartLevel()
+    {
+        Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 

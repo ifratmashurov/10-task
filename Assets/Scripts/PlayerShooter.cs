@@ -2,10 +2,11 @@ using UnityEngine;
 
 public class PlayerShooter : MonoBehaviour
 {
-    public GameObject bulletPrefab; // Сюда закинь префаб пули
-    public Transform firePoint;     // Создай пустой объект внутри героя и перетащи сюда
-    public float cooldown = 0.5f;   // Задержка между выстрелами
-    public AudioClip shootClip;     // Звук выстрела (по желанию)
+    public ProjectileSpawner spawner; // Сюда перетащите ProjectileSpawner игрока
+    public GameObject bulletPrefab;   // Оставлено для совместимости
+    public Transform firePoint;
+    public float cooldown = 0.5f;
+    public AudioClip shootClip;
 
     private float nextShotTime = 0f;
     private AudioSource audioSource;
@@ -13,42 +14,45 @@ public class PlayerShooter : MonoBehaviour
 
     void Awake()
     {
+        if (spawner == null) spawner = GetComponent<ProjectileSpawner>();
         audioSource = GetComponent<AudioSource>();
         spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
     void Update()
     {
-        // Выстрел с клавиатуры (кнопка X) для тестов на ПК
         if (Input.GetKeyDown(KeyCode.X) && Time.time >= nextShotTime)
         {
             Shoot();
         }
     }
 
-    // Эта функция PUBLIC, чтобы мы могли нажать ее с экрана телефона!
     public void Shoot()
     {
-        if (Time.time >= nextShotTime && bulletPrefab != null && firePoint != null)
+        if (Time.time >= nextShotTime && firePoint != null)
         {
-            nextShotTime = Time.time + cooldown; // Запускаем кулдаун
+            nextShotTime = Time.time + cooldown;
 
-            // Создаем пулю
-            GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
             if (JuiceFx.I != null) JuiceFx.I.Shoot(firePoint.position);
-            
-            // Определяем, куда летит пуля (вправо или влево), основываясь на flipX героя
-            float direction = spriteRenderer != null && spriteRenderer.flipX ? -1f : 1f;
-            
-            // Задаем скорость пуле
-            Rigidbody2D bulletRb = bullet.GetComponent<Rigidbody2D>();
-            if (bulletRb != null)
+
+            bool facingLeft = spriteRenderer != null && spriteRenderer.flipX;
+            Quaternion shotRotation = facingLeft ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+
+            if (spawner != null)
             {
-                // Скорость 10f. Можешь поменять на нужную.
-                bulletRb.linearVelocity = new Vector2(direction * 10f, 0f); 
+                spawner.Fire(shotRotation);
+            }
+            else if (bulletPrefab != null)
+            {
+                GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+                Rigidbody2D bulletRb = bullet.GetComponent<Rigidbody2D>();
+                if (bulletRb != null)
+                {
+                    float direction = facingLeft ? -1f : 1f;
+                    bulletRb.linearVelocity = new Vector2(direction * 10f, 0f);
+                }
             }
 
-            // Проигрываем звук
             if (audioSource != null && shootClip != null)
             {
                 audioSource.PlayOneShot(shootClip);

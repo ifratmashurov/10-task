@@ -5,26 +5,28 @@ using System.Collections;
 
 public class Boss : MonoBehaviour
 {
-    [SerializeField] BossStats stats;          // сюда перетащим BossStats
+    [SerializeField] BossStats stats;
     [SerializeField] HitFlash flash;
     [SerializeField] DissolveOnDeath dissolve;
 
-    const string NextScene = "WinScene";        // это не баланс, а переход между сценами
+    const string NextScene = "WinScene";
 
+    public ProjectileSpawner spawner; // Сюда перетащите ProjectileSpawner босса
     public GameObject enemyBulletPrefab;
     public Transform firePoint;
     public Slider bossHpSlider;
 
     [Header("Audio")]
     public SfxPlayer sfx;
-    public float windupTime = 0.5f;            // сколько секунд игрок слышит предупреждение до выстрела
-    public float deathDelay = 1f;              // пауза, чтобы звук смерти доиграл
+    public float windupTime = 0.5f;
+    public float deathDelay = 1f;
 
     int currentHealth;
     bool isDead = false;
 
     void Awake()
     {
+        if (spawner == null) spawner = GetComponent<ProjectileSpawner>();
         if (sfx == null) sfx = GetComponent<SfxPlayer>();
         if (flash == null) flash = GetComponent<HitFlash>();
         if (dissolve == null) dissolve = GetComponent<DissolveOnDeath>();
@@ -70,7 +72,7 @@ public class Boss : MonoBehaviour
         }
         else
         {
-            if (sfx != null) sfx.PlayHit();        // ЗВУК: босс получил урон
+            if (sfx != null) sfx.PlayHit();
         }
     }
 
@@ -80,10 +82,9 @@ public class Boss : MonoBehaviour
         if (sr != null) sr.color = Color.white;
     }
 
-    // Босс растворяется, звук смерти доигрывает, потом загружается WinScene
     IEnumerator DeathRoutine()
     {
-        if (sfx != null) sfx.PlayDeath();          // ЗВУК: смерть босса
+        if (sfx != null) sfx.PlayDeath();
         if (JuiceFx.I != null) JuiceFx.I.BossDeath(transform.position);
 
         foreach (var c in GetComponents<Collider2D>()) c.enabled = false;
@@ -109,15 +110,16 @@ public class Boss : MonoBehaviour
     {
         while (!isDead)
         {
-            // ждём, оставляя время на предупреждение
             yield return new WaitForSeconds(Mathf.Max(0f, stats.shootInterval - windupTime));
             if (isDead) yield break;
 
-            if (sfx != null) sfx.PlayWindup();     // ЗВУК: wind-up, игрок слышит угрозу заранее
+            if (sfx != null) sfx.PlayWindup();
             yield return new WaitForSeconds(windupTime);
             if (isDead) yield break;
 
-            if (enemyBulletPrefab != null && firePoint != null)
+            if (spawner != null)
+                spawner.Fire();
+            else if (enemyBulletPrefab != null && firePoint != null)
                 Instantiate(enemyBulletPrefab, firePoint.position, firePoint.rotation);
         }
     }
